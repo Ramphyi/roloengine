@@ -1,0 +1,22 @@
+{
+  "name": "rolo-engine",
+  "version": "0.5.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "offline": "node offline.js",
+    "test": "node --test test/*.test.js",
+    "smoke": "node test/studio-smoke.js",
+    "build": "node build.js",
+    "test-exports": "node test/export-smoke.js",
+    "test-levels": "node test/level-smoke.js",
+    "test-tide": "node test/tide-smoke.js",
+    "test-workspace": "node test/workspace-smoke.js",
+    "test-create": "node test/create-game.js"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "playwright": "1.66.0"
+  }
+}

@@ -1,0 +1,79 @@
+<!doctype html><meta charset="utf-8" />
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+/>
+<body>
+  <script>
+    {
+      const line = (...values) =>
+        parent.postMessage(
+          {
+            line: values
+              .map((v) => {
+                try {
+                  return typeof v === "string" ? v : JSON.stringify(v);
+                } catch {
+                  return String(v);
+                }
+              })
+              .join(" ")
+              .slice(0, 8000),
+          },
+          "*",
+        );
+      for (const k of ["log", "warn", "error", "info"])
+        console[k] = (...args) => line(k, ...args);
+      let lineOffset = 0;
+      onerror = (msg, _, row, col) => {
+        const local = row - lineOffset;
+        parent.postMessage(
+          {
+            failure: true,
+            row: local,
+            line:
+              (local > 0 ? "Line " + local + " · " : "") +
+              String(msg).slice(0, 1500),
+          },
+          "*",
+        );
+      };
+      onunhandledrejection = (e) => line("Promise", String(e.reason));
+      let started = false;
+      onmessage = (e) => {
+        if (e.source !== parent) return;
+        if (e.data?.inspect) {
+          const elements = [...document.body.querySelectorAll("*")].slice(
+            0,
+            100,
+          );
+          for (const el of elements) {
+            if (el.tagName === "SCRIPT") continue;
+            const r = el.getBoundingClientRect(),
+              s = getComputedStyle(el);
+            line(
+              el.tagName.toLowerCase() + (el.id ? "#" + el.id : ""),
+              Math.round(r.width) + " × " + Math.round(r.height),
+              s.display,
+              s.color,
+            );
+          }
+        }
+        if (!started && e.data?.files) {
+          started = true;
+          const { HTML, CSS, JS } = e.data.files;
+          document.body.innerHTML = HTML;
+          const style = document.createElement("style");
+          style.textContent = CSS;
+          document.head.append(style);
+          const script = document.createElement("script");
+          if (e.data.editorScript)
+            lineOffset = e.data.engine.split("\n").length + 1;
+          script.textContent = e.data.engine + "\n" + JS;
+          document.body.append(script);
+        }
+      };
+      parent.postMessage("ready", "*");
+    }
+  </script>
+</body>
